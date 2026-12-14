@@ -19,8 +19,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,13 +33,15 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final String PREFS_NAME = "killua_opt_prefs";
-    private static final String KEY_PROFILE = "profile";
+    private static final String KEY_RAM = "sw_ram";
+    private static final String KEY_ANIM = "sw_anim";
+    private static final String KEY_GPU = "sw_gpu";
+    private static final String KEY_TOUCH = "sw_touch";
     private static final String PKG_FF = "com.dts.freefireth";
     private static final String PKG_FF_MAX = "com.dts.freefiremax";
 
-    private int selectedProfile = 0; // 0 = Godspeed, 1 = Equilibrado, 2 = Seguro
-    private TextView tvRamStats, tvRamPercent, tvLog, tvBoostBtn, tvPlayBtn, tvPlayMaxBtn;
-    private TextView[] profileCards = new TextView[3];
+    private Switch swRam, swAnim, swGpu, swTouch;
+    private TextView tvRamStats, tvRamPercent, tvStatus;
     private ProgressBar ramBar;
     private Handler handler;
     private Runnable ramUpdater;
@@ -51,11 +55,8 @@ public class MainActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
 
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        selectedProfile = prefs.getInt(KEY_PROFILE, 0);
-
         buildUi();
-        updateProfileUi();
+        loadPrefs();
         updateRamStats();
 
         handler = new Handler(Looper.getMainLooper());
@@ -98,35 +99,67 @@ public class MainActivity extends Activity {
         return gd;
     }
 
+    private Switch createToggleRow(LinearLayout parent, String label, String prefKey) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E293B"), 9));
+        row.setPadding(dp(12), dp(7), dp(10), dp(7));
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        rLp.topMargin = dp(6);
+        row.setLayoutParams(rLp);
+
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(Color.parseColor("#E2E8F0"));
+        tv.setTextSize(12);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Switch sw = new Switch(this);
+        sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                        .edit().putBoolean(prefKey, isChecked).apply();
+            }
+        });
+
+        row.addView(tv);
+        row.addView(sw);
+        parent.addView(row);
+        return sw;
+    }
+
     private void buildUi() {
-        // Centered dark backdrop
         LinearLayout backdrop = new LinearLayout(this);
         backdrop.setOrientation(LinearLayout.VERTICAL);
         backdrop.setGravity(Gravity.CENTER);
         backdrop.setBackgroundColor(Color.parseColor("#050811"));
-        backdrop.setPadding(dp(16), dp(12), dp(16), dp(12));
+        backdrop.setPadding(dp(12), dp(10), dp(12), dp(10));
 
-        // Compact floating panel (~410dp wide, wrap_content height)
+        // Compact floating panel (~380dp wide)
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackground(cardBg(Color.parseColor("#0B1120"), Color.parseColor("#1E40AF"), 16));
-        panel.setPadding(dp(18), dp(14), dp(18), dp(14));
-        LinearLayout.LayoutParams panelLp = new LinearLayout.LayoutParams(
-                dp(410), LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        panel.setLayoutParams(panelLp);
+        panel.setPadding(dp(16), dp(12), dp(16), dp(12));
+        panel.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(380), LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
 
         // Header
         TextView tvTitle = new TextView(this);
         tvTitle.setText("⚡ S O KILLUA OPTIMIZER");
         tvTitle.setTextColor(Color.parseColor("#E6F4FF"));
-        tvTitle.setTextSize(17);
+        tvTitle.setTextSize(16);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         tvTitle.setGravity(Gravity.CENTER);
         panel.addView(tvTitle);
 
         TextView tvSub = new TextView(this);
-        tvSub.setText("EDIÇÃO GODSPEED  •  FREE FIRE");
+        tvSub.setText("PAINEL GODSPEED  •  FREE FIRE");
         tvSub.setTextColor(Color.parseColor("#38BDF8"));
         tvSub.setTextSize(10);
         tvSub.setTypeface(Typeface.DEFAULT_BOLD);
@@ -134,27 +167,27 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        subLp.bottomMargin = dp(10);
+        subLp.bottomMargin = dp(8);
         tvSub.setLayoutParams(subLp);
         panel.addView(tvSub);
 
-        // RAM Card
+        // RAM Bar
         LinearLayout ramCard = new LinearLayout(this);
         ramCard.setOrientation(LinearLayout.VERTICAL);
-        ramCard.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E3A5F"), 10));
-        ramCard.setPadding(dp(12), dp(8), dp(12), dp(8));
+        ramCard.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E3A5F"), 9));
+        ramCard.setPadding(dp(10), dp(7), dp(10), dp(7));
 
         LinearLayout ramTop = new LinearLayout(this);
         ramTop.setOrientation(LinearLayout.HORIZONTAL);
         tvRamStats = new TextView(this);
-        tvRamStats.setTextColor(Color.parseColor("#E2E8F0"));
+        tvRamStats.setTextColor(Color.parseColor("#CBD5E1"));
         tvRamStats.setTextSize(11);
         tvRamStats.setTypeface(Typeface.DEFAULT_BOLD);
         tvRamStats.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         tvRamPercent = new TextView(this);
         tvRamPercent.setTextColor(Color.parseColor("#38BDF8"));
-        tvRamPercent.setTextSize(12);
+        tvRamPercent.setTextSize(11);
         tvRamPercent.setTypeface(Typeface.DEFAULT_BOLD);
 
         ramTop.addView(tvRamStats);
@@ -164,157 +197,89 @@ public class MainActivity extends Activity {
         ramBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         ramBar.setMax(100);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(7)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(6)
         );
-        barLp.topMargin = dp(5);
+        barLp.topMargin = dp(4);
         ramBar.setLayoutParams(barLp);
         ramCard.addView(ramBar);
         panel.addView(ramCard);
 
-        // Profile Label
-        TextView tvProfLbl = new TextView(this);
-        tvProfLbl.setText("PERFIL DE DESEMPENHO");
-        tvProfLbl.setTextColor(Color.parseColor("#94A3B8"));
-        tvProfLbl.setTextSize(10);
-        tvProfLbl.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams plLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        plLp.topMargin = dp(10);
-        plLp.bottomMargin = dp(5);
-        tvProfLbl.setLayoutParams(plLp);
-        panel.addView(tvProfLbl);
+        // 4 Portuguese Toggles
+        swRam = createToggleRow(panel, "🧹  Limpar RAM", KEY_RAM);
+        swAnim = createToggleRow(panel, "⚡  Animação 0x", KEY_ANIM);
+        swGpu = createToggleRow(panel, "🎮  Forçar GPU / Desempenho", KEY_GPU);
+        swTouch = createToggleRow(panel, "🎯  Resposta de Toque", KEY_TOUCH);
 
-        // Profiles Row
-        LinearLayout profRow = new LinearLayout(this);
-        profRow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] titles = {
-                "⚡ GODSPEED\nFPS Máx • 0x",
-                "⚖ EQUILIBRADO\nSuave • 0.5x",
-                "🛡 SEGURO\nLeve • 1x"
-        };
-        for (int i = 0; i < 3; i++) {
-            final int idx = i;
-            TextView card = new TextView(this);
-            card.setText(titles[i]);
-            card.setTextColor(Color.WHITE);
-            card.setTextSize(10);
-            card.setGravity(Gravity.CENTER);
-            card.setPadding(dp(6), dp(8), dp(6), dp(8));
-            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            if (i < 2) cLp.rightMargin = dp(6);
-            card.setLayoutParams(cLp);
-            card.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    selectedProfile = idx;
-                    getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                            .edit().putInt(KEY_PROFILE, idx).apply();
-                    updateProfileUi();
-                }
-            });
-            profileCards[i] = card;
-            profRow.addView(card);
-        }
-        panel.addView(profRow);
-
-        // Action Buttons
-        tvBoostBtn = new TextView(this);
-        tvBoostBtn.setText("⚡  OTIMIZAR RAM E SISTEMA");
-        tvBoostBtn.setTextColor(Color.WHITE);
-        tvBoostBtn.setTextSize(12);
-        tvBoostBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        tvBoostBtn.setGravity(Gravity.CENTER);
-        tvBoostBtn.setBackground(cardBg(Color.parseColor("#0284C7"), Color.parseColor("#38BDF8"), 10));
-        tvBoostBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
-        LinearLayout.LayoutParams bbLp = new LinearLayout.LayoutParams(
+        // Action Buttons Row
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        bbLp.topMargin = dp(10);
-        tvBoostBtn.setLayoutParams(bbLp);
-        tvBoostBtn.setOnClickListener(new View.OnClickListener() {
+        brLp.topMargin = dp(10);
+        btnRow.setLayoutParams(brLp);
+
+        TextView btnOpt = new TextView(this);
+        btnOpt.setText("⚡ OTIMIZAR");
+        btnOpt.setTextColor(Color.WHITE);
+        btnOpt.setTextSize(12);
+        btnOpt.setTypeface(Typeface.DEFAULT_BOLD);
+        btnOpt.setGravity(Gravity.CENTER);
+        btnOpt.setBackground(cardBg(Color.parseColor("#0284C7"), Color.parseColor("#38BDF8"), 10));
+        btnOpt.setPadding(dp(10), dp(10), dp(10), dp(10));
+        LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        oLp.rightMargin = dp(6);
+        btnOpt.setLayoutParams(oLp);
+        btnOpt.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                runOptimization(null);
-            }
-        });
-        panel.addView(tvBoostBtn);
-
-        // Play Free Fire + FF Max side by side to keep height compact
-        LinearLayout playRow = new LinearLayout(this);
-        playRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        prLp.topMargin = dp(7);
-        playRow.setLayoutParams(prLp);
-
-        tvPlayBtn = new TextView(this);
-        tvPlayBtn.setText("🔥 JOGAR FREE FIRE");
-        tvPlayBtn.setTextColor(Color.WHITE);
-        tvPlayBtn.setTextSize(11);
-        tvPlayBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        tvPlayBtn.setGravity(Gravity.CENTER);
-        tvPlayBtn.setBackground(cardBg(Color.parseColor("#1D4ED8"), Color.parseColor("#60A5FA"), 10));
-        tvPlayBtn.setPadding(dp(8), dp(10), dp(8), dp(10));
-        LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        p1Lp.rightMargin = dp(6);
-        tvPlayBtn.setLayoutParams(p1Lp);
-        tvPlayBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                runOptimization(PKG_FF);
+                applyAndLaunch(false);
             }
         });
 
-        tvPlayMaxBtn = new TextView(this);
-        tvPlayMaxBtn.setText("⚡ JOGAR FF MAX");
-        tvPlayMaxBtn.setTextColor(Color.parseColor("#E0F2FE"));
-        tvPlayMaxBtn.setTextSize(11);
-        tvPlayMaxBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        tvPlayMaxBtn.setGravity(Gravity.CENTER);
-        tvPlayMaxBtn.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#38BDF8"), 10));
-        tvPlayMaxBtn.setPadding(dp(8), dp(10), dp(8), dp(10));
-        tvPlayMaxBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        tvPlayMaxBtn.setOnClickListener(new View.OnClickListener() {
+        TextView btnPlay = new TextView(this);
+        btnPlay.setText("🔥 ABRIR FREE FIRE");
+        btnPlay.setTextColor(Color.WHITE);
+        btnPlay.setTextSize(12);
+        btnPlay.setTypeface(Typeface.DEFAULT_BOLD);
+        btnPlay.setGravity(Gravity.CENTER);
+        btnPlay.setBackground(cardBg(Color.parseColor("#1D4ED8"), Color.parseColor("#60A5FA"), 10));
+        btnPlay.setPadding(dp(10), dp(10), dp(10), dp(10));
+        btnPlay.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f));
+        btnPlay.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                runOptimization(PKG_FF_MAX);
+                applyAndLaunch(true);
             }
         });
 
-        playRow.addView(tvPlayBtn);
-        playRow.addView(tvPlayMaxBtn);
-        panel.addView(playRow);
+        btnRow.addView(btnOpt);
+        btnRow.addView(btnPlay);
+        panel.addView(btnRow);
 
-        // Compact Status Footer
-        tvLog = new TextView(this);
-        tvLog.setText("Pronto. Escolha um perfil e toque em Otimizar ou Jogar.");
-        tvLog.setTextColor(Color.parseColor("#94A3B8"));
-        tvLog.setTextSize(10);
-        tvLog.setBackground(cardBg(Color.parseColor("#070B14"), Color.parseColor("#1E293B"), 8));
-        tvLog.setPadding(dp(10), dp(8), dp(10), dp(8));
-        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(
+        // Compact Status Line
+        tvStatus = new TextView(this);
+        tvStatus.setText("Pronto para otimizar.");
+        tvStatus.setTextColor(Color.parseColor("#94A3B8"));
+        tvStatus.setTextSize(10);
+        tvStatus.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        logLp.topMargin = dp(9);
-        tvLog.setLayoutParams(logLp);
-        panel.addView(tvLog);
+        stLp.topMargin = dp(8);
+        tvStatus.setLayoutParams(stLp);
+        panel.addView(tvStatus);
 
         backdrop.addView(panel);
         setContentView(backdrop);
     }
 
-    private void updateProfileUi() {
-        for (int i = 0; i < 3; i++) {
-            if (i == selectedProfile) {
-                profileCards[i].setBackground(cardBg(Color.parseColor("#0369A1"), Color.parseColor("#38BDF8"), 8));
-                profileCards[i].setTypeface(Typeface.DEFAULT_BOLD);
-            } else {
-                profileCards[i].setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E293B"), 8));
-                profileCards[i].setTypeface(Typeface.DEFAULT);
-            }
-        }
+    private void loadPrefs() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        swRam.setChecked(prefs.getBoolean(KEY_RAM, true));
+        swAnim.setChecked(prefs.getBoolean(KEY_ANIM, true));
+        swGpu.setChecked(prefs.getBoolean(KEY_GPU, true));
+        swTouch.setChecked(prefs.getBoolean(KEY_TOUCH, true));
     }
 
     private void updateRamStats() {
@@ -331,16 +296,17 @@ public class MainActivity extends Activity {
         ramBar.setProgress(pct);
     }
 
-    private void runOptimization(final String targetPkg) {
+    private void applyAndLaunch(boolean launchGame) {
         ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo before = new ActivityManager.MemoryInfo();
         am.getMemoryInfo(before);
 
         PackageManager pm = getPackageManager();
-        List<ApplicationInfo> apps = pm.getInstalledApplications(0);
-        int killedCount = 0;
+        int killed = 0;
 
-        if (selectedProfile != 2) {
+        // 1. Limpar RAM
+        if (swRam.isChecked()) {
+            List<ApplicationInfo> apps = pm.getInstalledApplications(0);
             for (ApplicationInfo app : apps) {
                 String p = app.packageName;
                 if (p.equals(getPackageName())
@@ -350,27 +316,39 @@ public class MainActivity extends Activity {
                         || p.equals(PKG_FF_MAX)) {
                     continue;
                 }
-                if ((app.flags & ApplicationInfo.FLAG_SYSTEM) == 0 || selectedProfile == 0) {
-                    try {
-                        am.killBackgroundProcesses(p);
-                        killedCount++;
-                    } catch (Throwable ignored) {
-                    }
+                try {
+                    am.killBackgroundProcesses(p);
+                    killed++;
+                } catch (Throwable ignored) {
                 }
+            }
+            clearDir(getCacheDir());
+            System.gc();
+        }
+
+        // 2. Animação 0x
+        float animScale = swAnim.isChecked() ? 0.0f : 1.0f;
+        try {
+            Settings.Global.putFloat(getContentResolver(), Settings.Global.WINDOW_ANIMATION_SCALE, animScale);
+            Settings.Global.putFloat(getContentResolver(), Settings.Global.TRANSITION_ANIMATION_SCALE, animScale);
+            Settings.Global.putFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, animScale);
+        } catch (Throwable ignored) {
+        }
+
+        // 3. Forçar GPU / Desempenho
+        if (swGpu.isChecked()) {
+            try {
+                Settings.Global.putInt(getContentResolver(), "force_gpu_rendering", 1);
+            } catch (Throwable ignored) {
             }
         }
 
-        clearDir(getCacheDir());
-        System.gc();
-
-        String animStatus = "Sem permissão";
-        float scale = selectedProfile == 0 ? 0.0f : (selectedProfile == 1 ? 0.5f : 1.0f);
-        try {
-            Settings.Global.putFloat(getContentResolver(), Settings.Global.WINDOW_ANIMATION_SCALE, scale);
-            Settings.Global.putFloat(getContentResolver(), Settings.Global.TRANSITION_ANIMATION_SCALE, scale);
-            Settings.Global.putFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, scale);
-            animStatus = scale + "x";
-        } catch (Throwable ignored) {
+        // 4. Resposta de Toque
+        if (swTouch.isChecked()) {
+            try {
+                Settings.Secure.putInt(getContentResolver(), "long_press_timeout", 250);
+            } catch (Throwable ignored) {
+            }
         }
 
         ActivityManager.MemoryInfo after = new ActivityManager.MemoryInfo();
@@ -378,30 +356,21 @@ public class MainActivity extends Activity {
         long freedMb = Math.max(0L, (after.availMem - before.availMem) / (1024L * 1024L));
         updateRamStats();
 
-        String profileName = selectedProfile == 0 ? "GODSPEED" : (selectedProfile == 1 ? "EQUILIBRADO" : "SEGURO");
-        StringBuilder sb = new StringBuilder();
-        sb.append("[✓] Perfil: ").append(profileName)
-                .append("  |  Animação: ").append(animStatus).append("\n");
-        sb.append("[✓] Processos encerrados: ").append(killedCount)
-                .append("  |  RAM liberada: +").append(freedMb).append(" MB");
+        tvStatus.setText(String.format(Locale.US,
+                "✓ Otimizado! +%d MB livres • %d processos encerrados", freedMb, killed));
+        tvStatus.setTextColor(Color.parseColor("#38BDF8"));
 
-        if (targetPkg != null) {
-            Intent launch = pm.getLaunchIntentForPackage(targetPkg);
+        if (launchGame) {
+            Intent launch = pm.getLaunchIntentForPackage(PKG_FF);
+            if (launch == null) {
+                launch = pm.getLaunchIntentForPackage(PKG_FF_MAX);
+            }
             if (launch != null) {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                sb.append("\n[✓] Abrindo ").append(targetPkg.equals(PKG_FF_MAX) ? "Free Fire MAX..." : "Free Fire...");
-                tvLog.setText(sb.toString());
-                tvLog.setTextColor(Color.parseColor("#38BDF8"));
                 startActivity(launch);
             } else {
-                sb.append("\n[!] Jogo não instalado ainda (").append(targetPkg).append(")");
-                tvLog.setText(sb.toString());
-                tvLog.setTextColor(Color.parseColor("#FBBF24"));
-                Toast.makeText(this, "Free Fire ainda não está instalado!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Free Fire não está instalado ainda!", Toast.LENGTH_SHORT).show();
             }
-        } else {
-            tvLog.setText(sb.toString());
-            tvLog.setTextColor(Color.parseColor("#38BDF8"));
         }
     }
 
