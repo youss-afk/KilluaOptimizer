@@ -103,22 +103,24 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E293B"), 9));
-        row.setPadding(dp(12), dp(7), dp(10), dp(7));
+        row.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E293B"), 10));
+        row.setPadding(dp(16), dp(9), dp(14), dp(9));
         LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        rLp.topMargin = dp(6);
+        rLp.topMargin = dp(8);
         row.setLayoutParams(rLp);
 
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextColor(Color.parseColor("#E2E8F0"));
-        tv.setTextSize(12);
+        tv.setTextSize(15);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Switch sw = new Switch(this);
+        sw.setScaleX(1.15f);
+        sw.setScaleY(1.15f);
         sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
@@ -140,20 +142,21 @@ public class MainActivity extends Activity {
         backdrop.setBackgroundColor(Color.parseColor("#050811"));
         backdrop.setPadding(dp(12), dp(10), dp(12), dp(10));
 
-        // Compact floating panel (~380dp wide)
+        // Fullscreen panel with tight grouped content inside
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_VERTICAL);
         panel.setBackground(cardBg(Color.parseColor("#0B1120"), Color.parseColor("#1E40AF"), 16));
-        panel.setPadding(dp(16), dp(12), dp(16), dp(12));
+        panel.setPadding(dp(36), dp(16), dp(36), dp(16));
         panel.setLayoutParams(new LinearLayout.LayoutParams(
-                dp(380), LinearLayout.LayoutParams.WRAP_CONTENT
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT
         ));
 
         // Header
         TextView tvTitle = new TextView(this);
         tvTitle.setText("⚡ S O KILLUA OPTIMIZER");
         tvTitle.setTextColor(Color.parseColor("#E6F4FF"));
-        tvTitle.setTextSize(16);
+        tvTitle.setTextSize(22);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         tvTitle.setGravity(Gravity.CENTER);
         panel.addView(tvTitle);
@@ -161,33 +164,33 @@ public class MainActivity extends Activity {
         TextView tvSub = new TextView(this);
         tvSub.setText("PAINEL GODSPEED  •  FREE FIRE");
         tvSub.setTextColor(Color.parseColor("#38BDF8"));
-        tvSub.setTextSize(10);
+        tvSub.setTextSize(12);
         tvSub.setTypeface(Typeface.DEFAULT_BOLD);
         tvSub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        subLp.bottomMargin = dp(8);
+        subLp.bottomMargin = dp(10);
         tvSub.setLayoutParams(subLp);
         panel.addView(tvSub);
 
         // RAM Bar
         LinearLayout ramCard = new LinearLayout(this);
         ramCard.setOrientation(LinearLayout.VERTICAL);
-        ramCard.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E3A5F"), 9));
-        ramCard.setPadding(dp(10), dp(7), dp(10), dp(7));
+        ramCard.setBackground(cardBg(Color.parseColor("#0F172A"), Color.parseColor("#1E3A5F"), 10));
+        ramCard.setPadding(dp(14), dp(9), dp(14), dp(9));
 
         LinearLayout ramTop = new LinearLayout(this);
         ramTop.setOrientation(LinearLayout.HORIZONTAL);
         tvRamStats = new TextView(this);
         tvRamStats.setTextColor(Color.parseColor("#CBD5E1"));
-        tvRamStats.setTextSize(11);
+        tvRamStats.setTextSize(13);
         tvRamStats.setTypeface(Typeface.DEFAULT_BOLD);
         tvRamStats.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         tvRamPercent = new TextView(this);
         tvRamPercent.setTextColor(Color.parseColor("#38BDF8"));
-        tvRamPercent.setTextSize(11);
+        tvRamPercent.setTextSize(13);
         tvRamPercent.setTypeface(Typeface.DEFAULT_BOLD);
 
         ramTop.addView(tvRamStats);
@@ -197,18 +200,18 @@ public class MainActivity extends Activity {
         ramBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         ramBar.setMax(100);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(6)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(8)
         );
-        barLp.topMargin = dp(4);
+        barLp.topMargin = dp(5);
         ramBar.setLayoutParams(barLp);
         ramCard.addView(ramBar);
         panel.addView(ramCard);
 
-        // 4 Portuguese Toggles
-        swRam = createToggleRow(panel, "🧹  Limpar RAM", KEY_RAM);
-        swAnim = createToggleRow(panel, "⚡  Animação 0x", KEY_ANIM);
-        swGpu = createToggleRow(panel, "🎮  Forçar GPU / Desempenho", KEY_GPU);
-        swTouch = createToggleRow(panel, "🎯  Resposta de Toque", KEY_TOUCH);
+        // 4 Portuguese Toggles (tightly grouped)
+        swRam = createToggleRow(panel, "  Limpar RAM", KEY_RAM);
+        swAnim = createToggleRow(panel, "  Animação 0x", KEY_ANIM);
+        swGpu = createToggleRow(panel, "  Forçar GPU / Desempenho", KEY_GPU);
+        swTouch = createToggleRow(panel, "  Resposta de Toque", KEY_TOUCH);
 
         // Action Buttons Row
         LinearLayout btnRow = new LinearLayout(this);
@@ -216,19 +219,19 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        brLp.topMargin = dp(10);
+        brLp.topMargin = dp(12);
         btnRow.setLayoutParams(brLp);
 
         TextView btnOpt = new TextView(this);
         btnOpt.setText("⚡ OTIMIZAR");
         btnOpt.setTextColor(Color.WHITE);
-        btnOpt.setTextSize(12);
+        btnOpt.setTextSize(15);
         btnOpt.setTypeface(Typeface.DEFAULT_BOLD);
         btnOpt.setGravity(Gravity.CENTER);
-        btnOpt.setBackground(cardBg(Color.parseColor("#0284C7"), Color.parseColor("#38BDF8"), 10));
-        btnOpt.setPadding(dp(10), dp(10), dp(10), dp(10));
+        btnOpt.setBackground(cardBg(Color.parseColor("#0284C7"), Color.parseColor("#38BDF8"), 12));
+        btnOpt.setPadding(dp(12), dp(13), dp(12), dp(13));
         LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        oLp.rightMargin = dp(6);
+        oLp.rightMargin = dp(10);
         btnOpt.setLayoutParams(oLp);
         btnOpt.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -240,11 +243,11 @@ public class MainActivity extends Activity {
         TextView btnPlay = new TextView(this);
         btnPlay.setText("🔥 ABRIR FREE FIRE");
         btnPlay.setTextColor(Color.WHITE);
-        btnPlay.setTextSize(12);
+        btnPlay.setTextSize(15);
         btnPlay.setTypeface(Typeface.DEFAULT_BOLD);
         btnPlay.setGravity(Gravity.CENTER);
-        btnPlay.setBackground(cardBg(Color.parseColor("#1D4ED8"), Color.parseColor("#60A5FA"), 10));
-        btnPlay.setPadding(dp(10), dp(10), dp(10), dp(10));
+        btnPlay.setBackground(cardBg(Color.parseColor("#1D4ED8"), Color.parseColor("#60A5FA"), 12));
+        btnPlay.setPadding(dp(12), dp(13), dp(12), dp(13));
         btnPlay.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f));
         btnPlay.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -261,12 +264,12 @@ public class MainActivity extends Activity {
         tvStatus = new TextView(this);
         tvStatus.setText("Pronto para otimizar.");
         tvStatus.setTextColor(Color.parseColor("#94A3B8"));
-        tvStatus.setTextSize(10);
+        tvStatus.setTextSize(12);
         tvStatus.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        stLp.topMargin = dp(8);
+        stLp.topMargin = dp(10);
         tvStatus.setLayoutParams(stLp);
         panel.addView(tvStatus);
 
